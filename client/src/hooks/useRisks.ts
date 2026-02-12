@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
 import { riskService } from '../services/risk.service';
 import toast from 'react-hot-toast';
 import type {
@@ -6,6 +7,18 @@ import type {
   IRiskRecordUpdate,
   IRiskQueryParams,
 } from '@shared/types';
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof AxiosError && error.response?.data) {
+    const data = error.response.data;
+    if (data.details?.length) {
+      return data.details.map((d: { message: string }) => d.message).join(', ');
+    }
+    return data.error || data.message || 'An error occurred';
+  }
+  if (error instanceof Error) return error.message;
+  return 'An error occurred';
+}
 
 export function useRisks(params: IRiskQueryParams = {}) {
   return useQuery({
@@ -31,8 +44,8 @@ export function useCreateRisk() {
       queryClient.invalidateQueries({ queryKey: ['risks'] });
       toast.success('Risk record created successfully');
     },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to create risk record');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error));
     },
   });
 }
@@ -48,8 +61,8 @@ export function useUpdateRisk() {
       queryClient.invalidateQueries({ queryKey: ['risk', variables.id] });
       toast.success('Risk record updated successfully');
     },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to update risk record');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error));
     },
   });
 }
@@ -63,8 +76,8 @@ export function useDeleteRisk() {
       queryClient.invalidateQueries({ queryKey: ['risks'] });
       toast.success('Risk record deleted successfully');
     },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to delete risk record');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error));
     },
   });
 }
@@ -83,8 +96,8 @@ export function useImportRisks() {
         );
       }
     },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to import records');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error));
     },
   });
 }

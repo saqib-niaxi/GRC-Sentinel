@@ -5,8 +5,7 @@ import { useRisks, useDeleteRisk, useImportRisks } from '../../hooks/useRisks';
 import { RiskCard } from './RiskCard';
 import { StatsWidget } from './StatsWidget';
 import { Button } from '../ui';
-import { riskService } from '../../services/risk.service';
-import { parseSpreadsheetData, downloadJson, downloadCsv } from '../../utils/helpers';
+import { parseSpreadsheetData, exportToWorkbook } from '../../utils/helpers';
 import * as XLSX from 'xlsx';
 import toast from 'react-hot-toast';
 
@@ -54,18 +53,10 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  const handleExport = async (format: 'json' | 'csv') => {
+  const handleExport = () => {
     try {
-      if (format === 'csv') {
-        const data = await riskService.export('csv');
-        downloadCsv(data as Blob, `grc_export_${user?.id}.csv`);
-      } else {
-        const response = await riskService.export('json');
-        if (response.success && response.data) {
-          downloadJson(response.data, `grc_export_${user?.id}.json`);
-        }
-      }
-      toast.success('Export successful');
+      exportToWorkbook(risks, `grc_risk_assessment_${user?.id}.xlsx`);
+      toast.success('Workbook exported successfully');
     } catch {
       toast.error('Export failed');
     }
@@ -134,7 +125,7 @@ export const Dashboard: React.FC = () => {
             </svg>
             {importRisks.isPending ? 'Processing...' : 'Import Workbook'}
           </Button>
-          <Button variant="secondary" onClick={() => handleExport('json')}>
+          <Button variant="secondary" onClick={handleExport}>
             <svg
               className="w-4 h-4 mr-2"
               fill="none"
@@ -148,7 +139,7 @@ export const Dashboard: React.FC = () => {
                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
               />
             </svg>
-            Export Data
+            Export Workbook
           </Button>
         </div>
       </div>

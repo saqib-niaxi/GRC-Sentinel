@@ -7,6 +7,7 @@ import { TreatmentTab } from './RiskTabs/TreatmentTab';
 import { ReviewTab } from './RiskTabs/ReviewTab';
 import { OwnersTab } from './RiskTabs/OwnersTab';
 import { Button } from '../ui';
+import toast from 'react-hot-toast';
 import type { IRiskRecordCreate, IAsset } from '@shared/types';
 
 const TABS = ['Identification', 'Analysis', 'Treatment', 'Review', 'Owners'];
@@ -42,18 +43,30 @@ export const RiskEditor: React.FC = () => {
     }
   }, [existingRisk]);
 
-  const handleSave = async () => {
+  const handleSave = async (andNavigate = false) => {
+    if (!record.riskId.trim()) {
+      toast.error('Risk ID is required before saving');
+      setActiveTab(0);
+      return;
+    }
     try {
       if (isNew) {
         const result = await createRisk.mutateAsync(record);
         if (result.data) {
-          navigate(`/risks/${result.data.id}`);
+          if (andNavigate) {
+            navigate('/dashboard');
+          } else {
+            navigate(`/risks/${result.data.id}`, { replace: true });
+          }
         }
       } else if (id) {
         await updateRisk.mutateAsync({ id, data: record });
+        if (andNavigate) {
+          navigate('/dashboard');
+        }
       }
     } catch {
-      // Error handled by mutation
+      // Error handled by mutation's onError
     }
   };
 
@@ -161,16 +174,20 @@ export const RiskEditor: React.FC = () => {
               Back
             </Button>
           )}
+          <Button
+            onClick={() => handleSave(false)}
+            isLoading={createRisk.isPending || updateRisk.isPending}
+            className="bg-emerald-600 hover:bg-emerald-700"
+          >
+            Save
+          </Button>
           {activeTab < 4 ? (
             <Button onClick={() => setActiveTab((prev) => prev + 1)}>
               Next Section
             </Button>
           ) : (
             <Button
-              onClick={async () => {
-                await handleSave();
-                navigate('/dashboard');
-              }}
+              onClick={() => handleSave(true)}
               isLoading={createRisk.isPending || updateRisk.isPending}
               className="bg-emerald-600 hover:bg-emerald-700"
             >

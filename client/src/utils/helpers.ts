@@ -1,4 +1,5 @@
-import type { RiskLevel, IRiskRecordCreate, TreatmentOption, IAsset } from '@shared/types';
+import * as XLSX from 'xlsx';
+import type { RiskLevel, IRiskRecordCreate, IRiskRecordResponse, TreatmentOption, IAsset } from '@shared/types';
 
 export const calculateRiskScore = (
   criticality: number,
@@ -54,6 +55,85 @@ export const exportToCSV = (flattenedData: Record<string, unknown>[], filename: 
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+};
+
+export const exportToWorkbook = (risks: IRiskRecordResponse[], filename: string) => {
+  const flattenedData = risks.flatMap((record) =>
+    record.assets.flatMap((asset) =>
+      asset.threats.map((threat) => ({
+        'Risk ID.': record.riskId,
+        'Asset Name': asset.name,
+        'Threat': threat.description,
+        'Threat Owner': threat.owner,
+        'Vulnerabilities': threat.vulnerabilities.join('; '),
+        'Risk Assessment': threat.assessment,
+        'Asset Criticality': threat.analysis.assetCriticality,
+        'Likelihood': threat.analysis.likelihood,
+        'Impact': threat.analysis.impact,
+        'Risk Score': threat.analysis.riskScore,
+        'Existing Controls': threat.analysis.existingControls,
+        'Risk Level': threat.analysis.riskLevel,
+        'Treatment Option': threat.treatment.option,
+        'Control Description': threat.treatment.controlDescription,
+        'Annex A Reference 2022': threat.treatment.annexAReference.join(', '),
+        'Asset Criticality (Post)': threat.review.assetCriticality,
+        'Post-treatment Likelihood': threat.review.postLikelihood,
+        'Post-treatment Impact': threat.review.postImpact,
+        'Residual Risk': threat.review.residualRisk,
+        'Post-treatment Risk Level': threat.review.postRiskLevel,
+        'General Risk Owner': record.owner,
+      }))
+    )
+  );
+
+  if (flattenedData.length === 0) return;
+
+  const wb = XLSX.utils.book_new();
+
+  // Title row and section headers
+  const titleRow = ['ASSET BASED - RISK ASSESSMENT'];
+  const sectionRow = [
+    'Risk Identification', '', '', '', '', '',
+    'Risk Analysis', '', '', '', '', '',
+    'Risk Treatment', '', '',
+    'Treatment Review', '', '', '', '',
+    'Owners',
+  ];
+  const headerRow = [
+    'Risk ID.', 'Asset Name', 'Threat', 'Threat Owner', 'Vulnerabilities', 'Risk Assessment',
+    'Asset Criticality', 'Likelihood', 'Impact', 'Risk Score', 'Existing Controls', 'Risk Level',
+    'Treatment Option', 'Control Description', 'Annex A Reference 2022',
+    'Asset Criticality (Post)', 'Post-treatment Likelihood', 'Post-treatment Impact', 'Residual Risk', 'Post-treatment Risk Level',
+    'General Risk Owner',
+  ];
+
+  const dataRows = flattenedData.map((row) =>
+    headerRow.map((h) => (row as Record<string, unknown>)[h] ?? '')
+  );
+
+  const wsData = [titleRow, sectionRow, headerRow, ...dataRows];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  // Set column widths
+  ws['!cols'] = [
+    { wch: 14 }, { wch: 22 }, { wch: 30 }, { wch: 20 }, { wch: 30 }, { wch: 30 },
+    { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 30 }, { wch: 14 },
+    { wch: 18 }, { wch: 30 }, { wch: 28 },
+    { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 22 },
+    { wch: 20 },
+  ];
+
+  // Merge title row across all columns
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 20 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+    { s: { r: 1, c: 6 }, e: { r: 1, c: 11 } },
+    { s: { r: 1, c: 12 }, e: { r: 1, c: 14 } },
+    { s: { r: 1, c: 15 }, e: { r: 1, c: 19 } },
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Risk Assessment');
+  XLSX.writeFile(wb, filename);
 };
 
 export const parseSpreadsheetData = (

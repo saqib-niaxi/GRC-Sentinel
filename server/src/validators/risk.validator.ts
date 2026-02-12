@@ -38,12 +38,12 @@ export const createRiskValidator = [
     .isLength({ max: 200 })
     .withMessage('Owner cannot exceed 200 characters'),
   body('assets')
+    .optional()
     .isArray()
     .withMessage('Assets must be an array'),
   body('assets.*.name')
+    .optional()
     .trim()
-    .notEmpty()
-    .withMessage('Asset name is required')
     .isLength({ max: 200 })
     .withMessage('Asset name cannot exceed 200 characters'),
   body('assets.*.threats')
